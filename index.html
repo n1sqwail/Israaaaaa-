@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عالم إسراء الخاص ✨</title>
+    <style>
+        :root {
+            --soft-pink: #fff0f5;
+            --hot-pink: #ff85a2;
+            --glass: rgba(255, 255, 255, 0.25);
+            --correct: #2ecc71;
+            --wrong: #e74c3c;
+            --text-dark: #700c3f;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, #fff0f5 0%, #ffe4ed 100%);
+            height: 100vh; margin: 0; display: flex; justify-content: center; align-items: center;
+            overflow: hidden; position: relative; color: var(--text-dark);
+        }
+
+        .bg-elements { position: absolute; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+        .heart {
+            position: absolute; bottom: -10%; opacity: 0.8;
+            filter: drop-shadow(0 0 8px rgba(255, 133, 162, 0.8));
+            animation: floatUp 5s infinite ease-in;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+        }
+
+        #game-container {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 40px;
+            padding: 40px; width: 90%; max-width: 800px;
+            box-shadow: 0 20px 50px rgba(255, 133, 162, 0.2);
+            text-align: center; z-index: 10;
+        }
+
+        h2 { font-weight: 500; margin-bottom: 35px; color: var(--text-dark); text-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+
+        #options-container {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 15px;
+        }
+        
+        #options-container.friends-grid { grid-template-columns: 1fr 1fr 1fr; }
+
+        .option {
+            background: rgba(255, 255, 255, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            padding: 18px; border-radius: 20px;
+            color: var(--text-dark); font-weight: 600;
+            cursor: pointer; transition: 0.4s;
+            font-size: 1.1rem; box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .option:hover:not(.disabled) { 
+            background: rgba(255, 255, 255, 0.7); 
+            transform: translateY(-3px); 
+            border-color: var(--hot-pink); 
+        }
+
+        .correct { background: var(--correct) !important; color: white !important; border: none; box-shadow: 0 0 20px var(--correct); }
+        .wrong { background: var(--wrong) !important; color: white !important; border: none; box-shadow: 0 0 20px var(--wrong); }
+        .disabled { pointer-events: none; opacity: 0.7; }
+
+        .btn-start {
+            padding: 16px 60px; border-radius: 100px; border: none;
+            background: var(--hot-pink); color: white; font-weight: bold; font-size: 1.2rem;
+            cursor: pointer; box-shadow: 0 10px 25px rgba(255, 133, 162, 0.4); transition: 0.3s;
+        }
+
+        #score-screen, #quiz-screen { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="bg-elements" id="bg-elements"></div>
+
+<div id="game-container">
+    <div id="welcome-screen">
+        <h1 style="font-weight: 300; font-size: 2.8rem; color: #ad1457;">Welcome to Israa's Garden 🌸</h1>
+        <p style="opacity: 0.8; margin-bottom: 40px; font-style: italic;">Prove your knowledge about her ✨</p>
+        <button class="btn-start" onclick="startGame()">Start The Magic ➔</button>
+    </div>
+
+    <div id="quiz-screen">
+        <h2 id="questionText"></h2>
+        <div id="options-container"></div>
+    </div>
+
+    <div id="score-screen">
+        <h2 style="font-size: 2rem;">Analysis Complete ✨</h2>
+        <div style="font-size: 5rem; color: var(--hot-pink); margin: 20px 0;" id="final-score"></div>
+        <p id="percentage" style="font-size: 1.5rem; font-weight: bold;"></p>
+        <button class="btn-start" onclick="location.reload()">Re-examine 🔄</button>
+    </div>
+</div>
+
+<script>
+    const allQuestions = [
+        { q: "مَا هُوَ الفَنُّ الأَدَبِيُّ الَّذِي تَهْواهُ إِسْرَاء؟", options: ["الشِّعْر", "النَّثْر", "المَسْرَح", "الرِّوَايَة"], correct: "الشِّعْر" },
+        { q: "مَا هِيَ السَّيَّارَةُ المُفَضَّلَةُ لَدَى إِسْرَاء؟", options: ["أُودِي (Audi)", "مِرسيدِس", "بِي إِم دَبليو", "جِي كْلَاس"], correct: "أُودِي (Audi)" },
+        { q: "أَيُّ لَوْنٍ هُوَ الأَقْرَبُ لِقَلْبِ إِسْرَاء؟", options: ["الأَزْرَق", "الأَحْمَر", "الأَصْفَر", "الأَخْضَر"], correct: "الأَزْرَق" },
+        { q: "مَا هُوَ اسْمُ ابْنِ إِسْرَاء المُسْتَقْبَلِي الَّذِي تُحِبُّهُ؟", options: ["ضِرَار", "أَحْمَد", "يُوسُف", "زَيْد"], correct: "ضِرَار" },
+        { q: "مَنْ هُوَ اليُوتِيوبَر الَّذِي تُتَابِعُهُ إِسْرَاء؟", options: ["أَنَس أَكْشِن", "أَبُو فَلَّة", "بَنْدَرِيتَا", "دَحُومِي"], correct: "أَنَس أَكْشِن" },
+        { q: "مَا هِيَ الرِّيَاضَةُ الَّتِي تَعْشَقُهَا إِسْرَاء؟", options: ["الأَحْصِنَة", "الدَّرَّاجَات", "السِّبَاحَة", "التَّزَلُّج"], correct: "الأَحْصِنَة" },
+        { q: "مَا هُوَ جَارُ السَّمَاءِ الَّذِي تَعْشَقُهُ إِسْرَاء؟", options: ["القَمَر", "الشَّمْس", "النُّجُوم", "المِرِّيخ"], correct: "القَمَر" },
+        { q: "مَاذَا تُحِبُّ إِسْرَاء أَنْ تُسَمِّيَ ابْنَتَهَا؟", options: ["وَتِين", "لَيْلَى", "سَارَة", "رِيم"], correct: "وَتِين" },
+        { q: "أَيْنَ تَجِدُ إِسْرَاء رَاحَتَهَا النَّفْسِيَّة؟", options: ["البَحْر", "الغَابَة", "الجِبَال", "الصَّحْرَاء"], correct: "البَحْر" },
+        { q: "مَا هُوَ الشَّيَّءُ الَّذِي تَخَافُهُ إِسْرَاء كَثِيراً؟", options: ["مُفَارَقَةُ أَحِبَّتِهَا", "الوَحْدَة", "الظَّلَام", "المُرْتَفَعَات"], correct: "مُفَارَقَةُ أَحِبَّتِهَا" },
+        { q: "مَا هُوَ الشَّغَفُ الَّذِي تَتَعَلَّمُهُ إِسْرَاء؟", options: ["اللُّغَات", "الطَّبْخ", "الخِيَاطَة", "السِّبَاحَة"], correct: "اللُّغَات" },
+        { q: "أَيُّ نَوْعٍ مِنَ الحَلَوِيَّاتِ تُفَضِّلُهُ إِسْرَاء؟", options: ["حَلَوِيَّات حَامِضَة", "سُكَّرِيَّة", "مُرَّة", "حَارَّة"], correct: "حَلَوِيَّات حَامِضَة" },
+        { q: "مَا هُوَ نَوْعُ التَّوْأَمِ الَّذِي تَتَمَنَّاهُ إِسْرَاء؟", options: ["ضِرَار وَمَيَار", "آدَم وَحَوَّاء", "عُمَر وَزَيْنَب", "حَسَن وَحُسَيْن"], correct: "ضِرَار وَمَيَار" },
+        { q: "مَعَ مَنْ تَسْتَمْتِعُ إِسْرَاء بِاللَّعْبِ؟", options: ["وَائِل", "وَحْدَهَا", "الجِيرَان", "الأَقَارِب"], correct: "وَائِل" },
+        { q: "مَا هِيَ الهِوَايَةُ اليَدَوِيَّةُ لِإِسْرَاء؟", options: ["الكُرُوشِي", "النَّحْت", "الرَّسْم", "التَّطْرِيز"], correct: "الكُرُوشِي" },
+        { q: "مَا هُوَ التَّصَرُّفُ العَاطِفِي الَّذِي تُحِبُّهُ إِسْرَاء؟", options: ["الأَحْضَان", "الهَدَايَا", "الرَّسَائِل", "النُّزْهَات"], correct: "الأَحْضَان" },
+        { q: "مَا هُوَ الحَيَوَانُ المَحْشُوُّ المُفَضَّلُ لَهَا؟", options: ["الدِّبَبَة", "القِطَط", "الأَرَانِب", "الجِرَاء"], correct: "الدِّبَبَة" },
+        { q: "مَنْ هِيَ الشَّخْصِيَّةُ التَّارِيخِيَّةُ الَّتِي تُحِبُّهَا؟", options: ["خَالِد بْن الوَلِيد", "نَابُلْيُون", "الإِسْكَنْدَر", "قَيْصَر"], correct: "خَالِد بْن الوَلِيد" },
+        { q: "مَنِ الصَّحَابِيُّ المُفَضَّلُ عِنْدَ إِسْرَاء؟", options: ["عُمَر بْن الخَطَّاب", "مُعَاوِيَة", "أَبُو سُفْيَان", "عَمْرُو بْن العَاص"], correct: "عُمَر بْن الخَطَّاب" },
+        { q: "مَنْ هُوَ الشَّخْصُ الَّذِي تُحِبُّهُ إِسْرَاء؟", options: ["وَائِل", "لا أَحَد", "صَدِيقٌ", "شَخْصٌ مَجْهُول"], correct: "وَائِل" },
+        { q: "مَا هِيَ لُعْبَةُ الذَّكَاءِ الَّتِي تُحِبُّهَا؟", options: ["الشَّطْرَنْج", "الطَّاوِلَة", "الدُّومِينُو", "الوَرَق"], correct: "الشَّطْرَنْج" },
+        { q: "مَا هُوَ العِلْمُ الَّذِي تَهْوَى قِصَصَهُ؟", options: ["التَّارِيخ", "الفِيزْيَاء", "الكِيمْيَاء", "الرِّيَاضِيَّات"], correct: "التَّارِيخ" },
+        { q: "مَا هِيَ الصِّفَةُ الَّتِي تُمَيِّزُ إِسْرَاء؟", options: ["فَتَاةٌ حَنُونَة", "قَاسِيَة", "مَغْرُورَة", "عَصَبِيَّة"], correct: "فَتَاةٌ حَنُونَة" },
+        { q: "كَيْفَ تُعَبِّرُ إِسْرَاء عَنْ إِبْدَاعِهَا؟", options: ["الرَّسْم", "الغِنَاء", "الرَّقْص", "التَّمْثِيل"], correct: "الرَّسْم" },
+        { q: "مَا هُوَ رَفِيقُ إِسْرَاء فِي وَقْتِ الفَرَاغ؟", options: ["قِرَاءَةُ الكُتُب", "التِّلْفَاز", "الأَلْعَاب", "النَّوْم"], correct: "قِرَاءَةُ الكُتُب" },
+        { q: "مَا هُوَ المَشْرُوبُ المُفَضَّلُ لِإِسْرَاء؟", options: ["الحَلِيب", "القَهْوَة", "الشَّاي", "العَصِير"], correct: "الحَلِيب" },
+        { q: "مَعَ مَنْ تُحِبُّ إِسْرَاء الحَدِيثَ دَائِماً؟", options: ["وَائِل", "الغُرَبَاء", "نَفْسِهَا", "التِّلْفَاز"], correct: "وَائِل" },
+        { q: "مَا هِيَ الوَجْبَةُ الَّتِي تَعْشَقُهَا إِسْرَاء؟", options: ["الشَّوَارْمَا", "البِيتْزَا", "البُرْجَر", "الكُسْكُسِي"], correct: "الشَّوَارْمَا" },
+        { q: "مَا هُوَ نَوْعُ الأَوَانِي الَّذِي يُعْجِبُهَا؟", options: ["الكَؤُوس الكِيُوت", "الصُّحُون", "المَلَاعِق", "القُدُور"], correct: "الكَؤُوس الكِيُوت" },
+        { q: "مَا هُوَ العِلْمُ الَّذِي تُحِبُّهُ إِسْرَاء؟", options: ["عِلْم الفَلَك", "عِلْم النَّفْس", "عِلْم الِاجْتِمَاع", "عِلْم الأَحْيَاء"], correct: "عِلْم الفَلَك" },
+        { id: "friends", q: "مَنْ هِيَ قَائِمَةُ صَدِيقَاتِ إِسْرَاء المُقَرَّبَات؟", options: ["نَسْرِين", "كَرِيمَة", "كَنْزَة", "نُورْهَان", "شَمْشُوم", "كُلُّهُنَّ صَدِيقَاتُهَا"], correct: "كُلُّهُنَّ صَدِيقَاتُهَا" }
+    ];
+
+    let questions = []; let currentIdx = 0; let score = 0;
+
+    function createHearts() {
+        const container = document.getElementById('bg-elements');
+        const symbols = ['🌸', '❤️', '✨'];
+        setInterval(() => {
+            const el = document.createElement('div');
+            el.innerHTML = symbols[Math.floor(Math.random() * symbols.length)];
+            el.className = 'heart';
+            el.style.left = Math.random() * 100 + 'vw';
+            el.style.fontSize = (Math.random() * 20 + 20) + 'px';
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 5000);
+        }, 400);
+    }
+
+    function startGame() {
+        document.getElementById("welcome-screen").style.display = "none";
+        document.getElementById("quiz-screen").style.display = "block";
+        createHearts();
+        const mainQs = allQuestions.slice(0, -1).sort(() => Math.random() - 0.5);
+        questions = [...mainQs, allQuestions[allQuestions.length - 1]];
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const q = questions[currentIdx];
+        document.getElementById("questionText").innerText = q.q;
+        const container = document.getElementById("options-container");
+        container.innerHTML = "";
+        if (q.id === "friends") container.classList.add("friends-grid");
+        else container.classList.remove("friends-grid");
+        const shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+        shuffledOptions.forEach(opt => {
+            const btn = document.createElement("button");
+            btn.innerText = opt;
+            btn.className = "option";
+            btn.onclick = () => checkAnswer(opt, btn);
+            container.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected, btn) {
+        const q = questions[currentIdx];
+        const allBtns = document.querySelectorAll(".option");
+        allBtns.forEach(b => b.classList.add("disabled"));
+
+        if (selected === q.correct) {
+            score++;
+            btn.classList.add("correct");
+        } else {
+            // *** التعديل الجديد: تنوير كل الإجابات الخاطئة بالأحمر ***
+            allBtns.forEach(b => {
+                if (b.innerText === q.correct) {
+                    b.classList.add("correct"); // الصحيحة تنير بالأخضر
+                } else {
+                    b.classList.add("wrong"); // كل الخاطئة تنير بالأحمر
+                }
+            });
+        }
+
+        setTimeout(() => {
+            currentIdx++;
+            if (currentIdx < questions.length) loadQuestion();
+            else showResults();
+        }, 1300);
+    }
+
+    function showResults() {
+        document.getElementById("quiz-screen").style.display = "none";
+        document.getElementById("score-screen").style.display = "block";
+        document.getElementById("final-score").innerText = `${score} / ${questions.length}`;
+        const p = Math.round((score/questions.length)*100);
+        document.getElementById("percentage").innerText = `Synchronization Score: ${p}% 🌸`;
+    }
+</script>
+</body>
+</html>
